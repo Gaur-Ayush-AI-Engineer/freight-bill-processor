@@ -52,7 +52,6 @@ class SeedLoader:
             aliases = list({c["name"]} | set(c.get("aliases") or []))
             carrier = Carrier(
                 external_id=c["id"],
-                code=c["carrier_code"],
                 canonical_name=c["name"],
                 gstin=c.get("gstin"),
                 bank_account=c.get("bank_account"),

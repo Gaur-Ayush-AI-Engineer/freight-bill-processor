@@ -21,7 +21,6 @@ def upgrade() -> None:
         "carriers",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()")),
         sa.Column("external_id", sa.String(20), unique=True, nullable=False),
-        sa.Column("code", sa.String(20), unique=True, nullable=False),
         sa.Column("canonical_name", sa.String(200), nullable=False),
         sa.Column("gstin", sa.String(20)),
         sa.Column("bank_account", sa.String(50)),

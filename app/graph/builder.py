@@ -15,7 +15,7 @@ async def build_graph(session: AsyncSession) -> nx.MultiDiGraph:
     carriers = (await session.scalars(select(Carrier))).all()
     for c in carriers:
         g.add_node(f"carrier:{c.external_id}", type="carrier", db_id=str(c.id),
-                   canonical_name=c.canonical_name, code=c.code, aliases=c.aliases or [])
+                   canonical_name=c.canonical_name, aliases=c.aliases or [])
 
     contracts = (await session.scalars(select(CarrierContract))).all()
     carrier_ext_map = {c.id: c.external_id for c in carriers}

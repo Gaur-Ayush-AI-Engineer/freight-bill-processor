@@ -3,7 +3,7 @@ from datetime import date, datetime
 
 from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
 
@@ -45,12 +45,6 @@ class FreightBill(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
-    carrier: Mapped["Carrier"] = relationship(back_populates="freight_bills")
-    contract: Mapped["CarrierContract"] = relationship(back_populates="freight_bills")
-    shipment: Mapped["Shipment"] = relationship(back_populates="freight_bills")
-    bol: Mapped["BillOfLading"] = relationship(back_populates="freight_bills")
-    weight_ledger: Mapped[list["BilledWeightLedger"]] = relationship(back_populates="freight_bill")
-    review_events: Mapped[list["ReviewEvent"]] = relationship(back_populates="freight_bill")
 
 
 class BilledWeightLedger(Base):
@@ -62,5 +56,3 @@ class BilledWeightLedger(Base):
     weight_kg: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    shipment: Mapped["Shipment"] = relationship(back_populates="weight_ledger")
-    freight_bill: Mapped["FreightBill"] = relationship(back_populates="weight_ledger")
