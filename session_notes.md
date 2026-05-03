@@ -1,4 +1,4 @@
-# Session Notes — Updated 2026-05-01
+# Session Notes — Updated 2026-05-03
 
 ## What We Built / Files Touched
 
@@ -71,6 +71,9 @@
 | `Command(resume=...)` didn't update agent state | `runner.py → resume_agent` | Changed to `Command(resume=payload, update=payload)` so `reviewer_decision` and `reviewer_notes` are merged into state before `process_human_decision` runs |
 | Code changes not reflected without rebuild | `docker-compose.yml` | Added `./app:/app/app` volume mount so uvicorn `--reload` picks up local file changes instantly |
 | Checkpointer pool hanging silently | `runner.py → _get_checkpointer` | Added `timeout=10` and `min_size=1` to pool; added logging around setup steps to surface errors |
+| `carrier_name_raw` redundant key in `bill_dict` | `runner.py` | Removed duplicate `carrier_name_raw` key — only `carrier_name` needed in agent state |
+| `carrier_name_raw` column name inconsistent | `models/freight_bill.py`, `schemas/freight_bill.py`, `routers/freight_bills.py`, `routers/review.py`, `alembic/versions/0001_initial_schema.py` | Renamed to `carrier_name` across all files and DB schema |
+| `escalate` decision left bills in dead end — never visible in review queue | `nodes.py`, `graph.py`, `edges.py`, `state.py` | Removed `escalate` decision entirely — unknown carrier and no-contract cases now set `requires_human_review = True` and go through normal human review queue |
 
 ---
 
@@ -82,7 +85,7 @@
 | NetworkX over Neo4j | No extra infrastructure. Fast enough for hundreds of nodes. |
 | `billed_weight_ledger` table | Only reliable way to detect over-billing across multiple bills for the same shipment. |
 | Validation is 100% deterministic | LLMs are non-deterministic and expensive. Rule-based checks are fast and auditable. |
-| Carrier matching: aliases → fuzzy → LLM → escalate | Aliases catch most name variations without any API call. LLM is last resort. Unknown carrier safely escalates to human. |
+| Carrier matching: aliases → fuzzy → LLM → human review | Aliases catch most name variations without any API call. LLM is last resort. Unknown carrier goes to human review queue. |
 | Agent as FastAPI background task | Keeps POST endpoint non-blocking. Trade-off: in-flight runs don't survive restarts. |
 | PostgreSQL as LangGraph checkpointer | Same infra, no Redis. Enables real pause/resume pattern. |
 | Switched from Anthropic to OpenAI | User has OpenAI credits; GPT-4o-mini is cheaper for simple tasks like carrier matching and explanation generation. |

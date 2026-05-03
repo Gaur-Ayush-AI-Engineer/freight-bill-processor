@@ -26,7 +26,7 @@ curl -X POST http://localhost:8000/freight-bills \
   -d '{
     "id": "FB-2025-101",
     "carrier_name": "Safexpress Logistics",
-    "carrier_id": "CAR001",
+    "carrier_external_id": "CAR001",
     "bill_number": "SFX/2025/00234",
     "bill_date": "2025-02-15",
     "shipment_reference": "SHP-2025-002",
@@ -109,12 +109,12 @@ The relational schema separates entities that change at different rates. Carrier
 
 Carrier names on real invoices are messy. The system resolves them in order:
 
-1. **Carrier ID provided directly** — skip matching, look up by `external_id`. Instant.
+1. **Carrier external ID provided directly** — skip matching, look up by `external_id`. Instant.
 2. **Fuzzy match against aliases** — each carrier has a list of known alternate names (e.g. "SFX", "Safe Express", "Safexpress Pvt Ltd"). rapidfuzz scores the invoice name against all aliases. If score ≥ 85 → matched. No API call.
 3. **LLM fallback** — if fuzzy fails, GPT-4o-mini is given the raw name and the list of known carriers. It reasons about which carrier it could be.
-4. **Escalate to human** — if LLM also fails or returns no match, the bill is escalated. A reviewer manually resolves it.
+4. **Human review** — if LLM also fails or returns no match, the bill goes to the human review queue. A reviewer manually resolves it.
 
-LLM can only return a name that exists in your carrier list — it cannot hallucinate a new carrier. So the worst case is escalation, not a wrong match.
+LLM can only return a name that exists in your carrier list — it cannot hallucinate a new carrier. So the worst case is human review, not a wrong match.
 
 ---
 
@@ -173,7 +173,7 @@ The score is a weighted sum of five components, then multiplied by penalty facto
 - 0.60–0.84, or warnings present → `flag_for_review`
 - < 0.60 → `human_review_interrupt` (agent pauses)
 - Any blocker rule → `dispute`
-- Unknown carrier → `escalate`
+- Unknown carrier or no contract → `human_review_interrupt`
 - Duplicate detected → `reject`
 
 ---

@@ -1,8 +1,6 @@
 """Computes a confidence score from validation results and entity match quality."""
 from __future__ import annotations
 
-from app.validation.rules import ValidationResult
-
 
 def _clamp(value: float, lo: float = 0.0, hi: float = 1.0) -> float:
     return max(lo, min(hi, value))
@@ -11,7 +9,7 @@ def _clamp(value: float, lo: float = 0.0, hi: float = 1.0) -> float:
 class ConfidenceScorer:
     def compute(
         self,
-        validation_results: list[ValidationResult],
+        validation_results: list[dict],
         matched_contract: dict | None,
         matched_shipment: dict | None,
         matched_bol: dict | None,
@@ -64,14 +62,14 @@ class ConfidenceScorer:
 
         # Penalty multipliers
         penalties: list[float] = []
-        result_map = {r.rule_name: r for r in validation_results}
+        result_map = {r["rule_name"]: r for r in validation_results}
 
         unit_mismatch = result_map.get("unit_type_mismatch")
-        if unit_mismatch and not unit_mismatch.passed:
+        if unit_mismatch and not unit_mismatch["passed"]:
             penalties.append(0.70)
 
         fuel_rule = result_map.get("fuel_surcharge")
-        if fuel_rule and not fuel_rule.passed:
+        if fuel_rule and not fuel_rule["passed"]:
             penalties.append(0.85)
 
         if not matched_shipment and not matched_bol:

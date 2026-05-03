@@ -103,9 +103,8 @@ async def run_agent(freight_bill_external_id: str, db: AsyncSession) -> str:
 
     bill_dict = {
         "bill_number": fb.bill_number,
-        "carrier_id": str(fb.carrier_id) if fb.carrier_id else None,
-        "carrier_name": fb.carrier_name_raw,
-        "carrier_name_raw": fb.carrier_name_raw,
+        "carrier_external_id": None,
+        "carrier_name": fb.carrier_name,
         "shipment_reference": fb.shipment_ref_raw,
         "lane": fb.lane,
         "billed_weight_kg": float(fb.billed_weight_kg) if fb.billed_weight_kg else None,
@@ -121,11 +120,10 @@ async def run_agent(freight_bill_external_id: str, db: AsyncSession) -> str:
     if fb.carrier_id:
         carrier = await db.scalar(select(Carrier).where(Carrier.id == fb.carrier_id))
         if carrier:
-            bill_dict["carrier_id"] = carrier.external_id
+            bill_dict["carrier_external_id"] = carrier.external_id
 
     initial_state: AgentState = {
         "freight_bill_id": freight_bill_external_id,
-        "freight_bill_db_id": str(fb.id),
         "freight_bill_raw": bill_dict,
         "validation_results": [],
         "evidence_chain": [],

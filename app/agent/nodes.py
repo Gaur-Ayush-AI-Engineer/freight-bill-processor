@@ -46,14 +46,14 @@ def _json_safe(obj):
 
 async def normalize_carrier(state: AgentState, db: AsyncSession) -> dict:
     bill = state["freight_bill_raw"]
-    raw_name = bill.get("carrier_name") or bill.get("carrier_name_raw", "")
-    carrier_external_id = bill.get("carrier_id")
+    raw_name = bill.get("carrier_name", "")
+    carrier_external_id = bill.get("carrier_external_id")
 
     carriers = (await db.scalars(select(Carrier))).all()
     known = [{"canonical_name": c.canonical_name, "external_id": c.external_id,
                "aliases": c.aliases or [], "db_id": str(c.id)} for c in carriers]
 
-    # If carrier_id is known directly (seed data scenario), use it
+    # If the external carrier code is known directly, use it.
     if carrier_external_id:
         for c in known:
             if c["external_id"] == carrier_external_id:
@@ -77,15 +77,15 @@ async def normalize_carrier(state: AgentState, db: AsyncSession) -> dict:
             "processing_stage": "carrier_normalized",
         }
 
-    # Unknown carrier
+    # Unknown carrier — send to human review
     return {
         "carrier_canonical": None,
         "carrier_external_id": None,
         "carrier_db_id": None,
         "llm_normalization_used": True,
         "known_carriers": known,
-        "decision": "escalate",
-        "decision_reason": f"Unknown carrier: '{raw_name}' — no match found in system",
+        "requires_human_review": True,
+        "human_review_reason": f"Unknown carrier: '{raw_name}' — no match found in system",
         "processing_stage": "carrier_unknown",
     }
 
@@ -168,8 +168,8 @@ async def select_contract(state: AgentState) -> dict:
                 "processing_stage": "no_active_contract",
             }
         return {
-            "decision": "escalate",
-            "decision_reason": f"No contract found for carrier on lane {lane_code}",
+            "requires_human_review": True,
+            "human_review_reason": f"No contract found for carrier on lane {lane_code}",
             "evidence_chain": [],
             "processing_stage": "no_contract",
         }
@@ -212,18 +212,8 @@ async def compute_confidence(state: AgentState) -> dict:
     bols = state.get("matched_bols", [])
     v_results = state.get("validation_results", [])
 
-    class _VR:
-        def __init__(self, d):
-            self.rule_name = d["rule_name"]
-            self.passed = d["passed"]
-            self.severity = d["severity"]
-            self.detail = d["detail"]
-            self.evidence = d.get("evidence", {})
-
-    vr_objs = [_VR(d) for d in v_results]
-
     bill_date_raw = bill.get("bill_date")
-    bill_date = date.fromisoformat(bill_date_raw) if isinstance(bill_date_raw, str) else bill_date_raw
+    bill_date = date.fromisoformat(bill_date_raw) if isinstance(bill_date_raw, str) else bill_date_raw #if bill date is a string convert it into python date
     bill_date_in_window = False
     if contract:
         vf, vt = contract.get("valid_from"), contract.get("valid_to")
@@ -231,7 +221,7 @@ async def compute_confidence(state: AgentState) -> dict:
             bill_date_in_window = vf <= bill_date <= vt
 
     score, breakdown = _scorer.compute(
-        validation_results=vr_objs,
+        validation_results=v_results,
         matched_contract=contract,
         matched_shipment=shipment,
         matched_bol=bols[0] if bols else None,
@@ -252,7 +242,6 @@ async def compute_confidence(state: AgentState) -> dict:
 
 
 async def make_decision(state: AgentState) -> dict:
-    # Already decided upstream (escalate/dispute/reject)
     if state.get("decision"):
         return {}
 
@@ -392,7 +381,6 @@ async def persist_decision(state: AgentState, db: AsyncSession) -> dict:
         "flag_for_review": "flagged_for_review",
         "dispute": "disputed",
         "reject": "rejected",
-        "escalate": "escalated",
     }
     fb.status = status_map.get(decision, "flagged_for_review")
     fb.decision = decision

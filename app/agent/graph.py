@@ -43,7 +43,7 @@ def build_graph(db):
 
     builder.add_conditional_edges(
         "normalize_carrier",
-        lambda s: "generate_explanation" if s.get("decision") == "escalate" else "check_duplicate",
+        lambda s: "generate_explanation" if s.get("requires_human_review") and not s.get("carrier_external_id") else "check_duplicate",
     )
 
     builder.add_conditional_edges(
@@ -55,7 +55,7 @@ def build_graph(db):
 
     builder.add_conditional_edges(
         "select_contract",
-        lambda s: "generate_explanation" if s.get("decision") in ("dispute", "escalate") else "run_validation",
+        lambda s: "generate_explanation" if s.get("decision") == "dispute" else "run_validation",
     )
 
     builder.add_edge("run_validation", "compute_confidence")

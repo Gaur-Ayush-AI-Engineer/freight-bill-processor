@@ -85,7 +85,7 @@ def upgrade() -> None:
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, server_default=sa.text("gen_random_uuid()")),
         sa.Column("external_id", sa.String(50), unique=True),
         sa.Column("bill_number", sa.String(100), nullable=False),
-        sa.Column("carrier_name_raw", sa.String(200), nullable=False),
+        sa.Column("carrier_name", sa.String(200), nullable=False),
         sa.Column("carrier_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("carriers.id")),
         sa.Column("contract_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("carrier_contracts.id")),
         sa.Column("shipment_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("shipments.id")),

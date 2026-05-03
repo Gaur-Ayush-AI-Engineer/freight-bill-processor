@@ -4,12 +4,16 @@ from datetime import date, datetime
 from typing import Any, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 
 class FreightBillIngest(BaseModel):
     id: str = Field(..., description="External bill ID e.g. FB-2025-101")
-    carrier_id: Optional[str] = None
+    carrier_external_id: Optional[str] = Field(
+        default=None,
+        validation_alias=AliasChoices("carrier_external_id", "carrier_id"),
+        description="External carrier code e.g. CAR004. Stored internally as a carrier UUID foreign key.",
+    )
     carrier_name: str = Field(..., alias="carrier_name")
     bill_number: str
     bill_date: date
@@ -30,7 +34,7 @@ class FreightBillResponse(BaseModel):
     id: UUID
     external_id: Optional[str]
     bill_number: str
-    carrier_name_raw: str
+    carrier_name: str
     status: str
     decision: Optional[str]
     confidence_score: Optional[float]

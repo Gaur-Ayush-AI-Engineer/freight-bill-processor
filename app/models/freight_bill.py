@@ -14,7 +14,7 @@ class FreightBill(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     external_id: Mapped[str | None] = mapped_column(String(50), unique=True)
     bill_number: Mapped[str] = mapped_column(String(100), nullable=False)
-    carrier_name_raw: Mapped[str] = mapped_column(String(200), nullable=False)
+    carrier_name: Mapped[str] = mapped_column(String(200), nullable=False)
     carrier_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("carriers.id"))
     contract_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("carrier_contracts.id"))
     shipment_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("shipments.id"))

@@ -5,15 +5,13 @@ from app.validation.scoring import ConfidenceScorer
 
 
 def _mock_vr(rule_name, passed, severity="info"):
-    class _VR:
-        pass
-    vr = _VR()
-    vr.rule_name = rule_name
-    vr.passed = passed
-    vr.severity = severity
-    vr.detail = ""
-    vr.evidence = {}
-    return vr
+    return {
+        "rule_name": rule_name,
+        "passed": passed,
+        "severity": severity,
+        "detail": "",
+        "evidence": {},
+    }
 
 
 @pytest.fixture

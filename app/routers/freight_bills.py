@@ -26,17 +26,17 @@ async def ingest_freight_bill(
     if existing:
         raise HTTPException(400, detail=f"Freight bill {payload.id} already submitted")
 
-    # Resolve carrier_id from external carrier code if provided
+    # Resolve the external carrier code to the internal carrier UUID foreign key.
     carrier_id = None
-    if payload.carrier_id:
-        carrier = await db.scalar(select(Carrier).where(Carrier.external_id == payload.carrier_id))
+    if payload.carrier_external_id:
+        carrier = await db.scalar(select(Carrier).where(Carrier.external_id == payload.carrier_external_id))
         if carrier:
             carrier_id = carrier.id
 
     fb = FreightBill(
         external_id=payload.id,
         bill_number=payload.bill_number,
-        carrier_name_raw=payload.carrier_name,
+        carrier_name=payload.carrier_name,
         carrier_id=carrier_id,
         shipment_ref_raw=payload.shipment_reference,
         lane=payload.lane,

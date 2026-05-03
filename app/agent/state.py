@@ -8,7 +8,6 @@ import operator
 class AgentState(TypedDict, total=False):
     # Input
     freight_bill_id: str
-    freight_bill_db_id: str
     freight_bill_raw: dict
 
     # Entity resolution
@@ -31,7 +30,7 @@ class AgentState(TypedDict, total=False):
     confidence_breakdown: dict[str, Any]
 
     # Decision
-    decision: Optional[Literal["auto_approve", "flag_for_review", "dispute", "reject", "escalate"]]
+    decision: Optional[Literal["auto_approve", "flag_for_review", "dispute", "reject"]]
     decision_reason: str
     evidence_chain: list[dict]
     llm_explanation: Optional[str]
