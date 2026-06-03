@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Any, Optional
 from uuid import UUID
 
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field, model_validator
 
 
 class FreightBillIngest(BaseModel):
@@ -30,6 +30,14 @@ class FreightBillIngest(BaseModel):
     model_config = {"populate_by_name": True}
 
 
+class SelectedContract(BaseModel):
+    contract_number: Optional[str] = None
+    lane: Optional[str] = None
+    base_rate: Optional[float] = None
+    valid_from: Optional[str] = None
+    valid_to: Optional[str] = None
+
+
 class FreightBillResponse(BaseModel):
     id: UUID
     external_id: Optional[str]
@@ -39,6 +47,7 @@ class FreightBillResponse(BaseModel):
     decision: Optional[str]
     confidence_score: Optional[float]
     decision_reason: Optional[str]
+    selected_contract: Optional[SelectedContract] = None
     evidence_chain: Optional[dict[str, Any]]
     langgraph_thread_id: Optional[str]
     reviewer_id: Optional[str]
@@ -49,3 +58,17 @@ class FreightBillResponse(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+    @model_validator(mode="after")
+    def extract_selected_contract(self) -> "FreightBillResponse":
+        if self.selected_contract is None and self.evidence_chain:
+            raw = self.evidence_chain.get("matched_contract")
+            if raw:
+                self.selected_contract = SelectedContract(
+                    contract_number=raw.get("contract_number"),
+                    lane=raw.get("lane"),
+                    base_rate=raw.get("base_rate"),
+                    valid_from=raw.get("valid_from"),
+                    valid_to=raw.get("valid_to"),
+                )
+        return self
