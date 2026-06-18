@@ -170,8 +170,7 @@ The score is a weighted sum of five components, then multiplied by penalty facto
 
 **Decision thresholds:**
 - ≥ 0.85, no warnings → `auto_approve`
-- 0.60–0.84, or warnings present → `flag_for_review`
-- < 0.60 → `human_review_interrupt` (agent pauses)
+- < 0.85, or warnings present → `human_review_interrupt` (agent pauses)
 - Any blocker rule → `dispute`
 - Unknown carrier or no contract → `human_review_interrupt`
 - Duplicate detected → `reject`

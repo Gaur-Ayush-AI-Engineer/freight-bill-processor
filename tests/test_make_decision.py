@@ -29,15 +29,17 @@ async def test_exact_threshold_085_no_warnings_auto_approve():
     assert result["decision"] == "auto_approve"
 
 
-async def test_high_score_with_warnings_flags_for_review():
+async def test_high_score_with_warnings_requires_human_review():
     vrs = [_vr("fuel_surcharge", False, "warning")]
     result = await make_decision(_state(0.90, vrs))
-    assert result["decision"] == "flag_for_review"
+    assert result.get("requires_human_review") is True
+    assert "decision" not in result or result.get("decision") is None
 
 
-async def test_mid_score_flags_for_review():
+async def test_mid_score_requires_human_review():
     result = await make_decision(_state(0.75))
-    assert result["decision"] == "flag_for_review"
+    assert result.get("requires_human_review") is True
+    assert "decision" not in result or result.get("decision") is None
 
 
 async def test_low_score_requires_human_review():
@@ -50,6 +52,16 @@ async def test_blocker_always_disputes_regardless_of_score():
     vrs = [_vr("weight_overbilling", False, "blocker")]
     result = await make_decision(_state(0.95, vrs))
     assert result["decision"] == "dispute"
+
+
+async def test_existing_human_review_request_is_preserved():
+    state = _state(0.90)
+    state["requires_human_review"] = True
+    state["human_review_reason"] = "Multiple overlapping contracts"
+    result = await make_decision(state)
+    assert result.get("requires_human_review") is True
+    assert result["human_review_reason"] == "Multiple overlapping contracts"
+    assert "decision" not in result or result.get("decision") is None
 
 
 async def test_decision_already_set_upstream_returns_empty():

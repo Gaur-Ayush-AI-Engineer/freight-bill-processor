@@ -258,6 +258,13 @@ async def make_decision(state: AgentState) -> dict:
             "processing_stage": "decision_dispute",
         }
 
+    if state.get("requires_human_review"):
+        return {
+            "requires_human_review": True,
+            "human_review_reason": state.get("human_review_reason") or f"Confidence {score:.0%} — manual review required",
+            "processing_stage": "decision_human_review",
+        }
+
     if score >= 0.85 and not warnings:
         return {
             "decision": "auto_approve",
@@ -266,25 +273,23 @@ async def make_decision(state: AgentState) -> dict:
         }
 
     if warnings:
-        reason = f"Confidence {score:.0%} with {len(warnings)} warning(s)"
         return {
-            "decision": "flag_for_review",
-            "decision_reason": reason,
-            "processing_stage": "decision_flag",
+            "requires_human_review": True,
+            "human_review_reason": f"Confidence {score:.0%} with {len(warnings)} warning(s) — manual review required",
+            "processing_stage": "decision_human_review",
         }
 
     if score >= 0.60:
         return {
-            "decision": "flag_for_review",
-            "decision_reason": f"Confidence {score:.0%}",
-            "processing_stage": "decision_flag",
+            "requires_human_review": True,
+            "human_review_reason": f"Confidence {score:.0%} below auto-approval threshold — manual review required",
+            "processing_stage": "decision_human_review",
         }
 
-    # Low confidence, no warnings — needs human
     return {
         "requires_human_review": True,
         "human_review_reason": f"Confidence too low ({score:.0%}) — manual review required",
-        "processing_stage": "decision_low_confidence",
+        "processing_stage": "decision_human_review",
     }
 
 
@@ -317,6 +322,8 @@ async def human_review_interrupt(state: AgentState, db: AsyncSession) -> dict:
     fb = await db.scalar(select(FreightBill).where(FreightBill.external_id == fb_external_id))
     if fb:
         fb.status = "human_review_pending"
+        fb.confidence_score = state.get("confidence_score")
+        fb.decision_reason = state.get("llm_explanation") or state.get("human_review_reason")
         db.add(ReviewEvent(
             freight_bill_id=fb.id,
             event_type="enqueued",
